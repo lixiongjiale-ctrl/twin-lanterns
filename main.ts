@@ -1,3 +1,5 @@
+// Twin Lanterns by boss: two lanterns, three scenes, find every difference.
+console.log('Twin Lanterns starting');
 // Twin Lanterns entry: copies game/ and screenshots/ to output and writes dossier.json.
 // A working best-game-01 entry (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
