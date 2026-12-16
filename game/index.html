@@ -1,0 +1,128 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Twin Lanterns — Spot the Difference</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,serif;background:radial-gradient(1000px 600px at 50% -10%,#3b2a5e,#17102b 60%);color:#f7ead1;min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 22px;flex-wrap:wrap;gap:10px}
+h1{margin:0;font-size:30px;letter-spacing:.5px}h1 span{color:#ffc95c}.sub{opacity:.8;font-style:italic}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pill{background:#ffffff1a;border:1px solid #ffffff33;border-radius:999px;padding:7px 14px;font-size:15px}
+button{background:#ffc95c;border:0;border-radius:999px;padding:9px 16px;font:inherit;font-weight:bold;cursor:pointer;color:#3a2400}
+button:hover{filter:brightness(1.08)}button.ghost{background:transparent;color:#f7ead1;border:1px solid #ffffff55}
+main{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:0 18px 10px;max-width:1500px;margin:auto}
+.panel{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 18px 50px #0009;border:3px solid #ffffff2a;cursor:crosshair;background:#87b7d9}
+.panel svg{display:block;width:100%;height:auto}
+.tag{position:absolute;top:10px;left:10px;background:#0008;padding:4px 10px;border-radius:999px;font-size:13px;z-index:3}
+.ring{position:absolute;width:64px;height:64px;margin:-32px;border:4px solid #ff4d6d;border-radius:50%;box-shadow:0 0 0 3px #fff,0 0 18px #ff4d6d;pointer-events:none;animation:pop .35s;z-index:4}
+@keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
+.shake{animation:sh .3s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+footer{text-align:center;padding:8px 16px 20px;opacity:.9}
+#msg{font-size:20px;min-height:28px;color:#ffd98a}
+.levels button.on{background:#ff8fab;color:#3a0014}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+</style></head><body>
+<header><div><h1>🏮 Twin <span>Lanterns</span></h1><div class="sub">Two pictures, almost twins. Click every difference — on either picture.</div></div>
+<div class="bar"><span class="pill" id="counter"></span><span class="pill" id="timer">⏱ 0:00</span><span class="pill" id="score">★ 0</span>
+<span class="levels" id="levels"></span><button class="ghost" id="hint">💡 Hint (−30)</button><button id="restart">↻ Restart</button></div></header>
+<main><div class="panel" id="left"><span class="tag">Original</span></div><div class="panel" id="right"><span class="tag">Twin</span></div></main>
+<footer><div id="msg"></div><div>Wrong clicks cost 5 seconds. Find them all to light the lanterns! Keyboard: H = hint, R = restart, 1–3 = level.</div></footer>
+<script>
+// Original hand-drawn SVG scenes. Each level: scene(variant) returns SVG; diffs are % coords.
+const S={
+harbor:v=>`<svg viewBox="0 0 800 560" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="sky${v}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd9a0"/><stop offset=".55" stop-color="#ff9e7d"/><stop offset="1" stop-color="#c86b98"/></linearGradient>
+<linearGradient id="sea${v}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e7cb1"/><stop offset="1" stop-color="#1d4e6b"/></linearGradient></defs>
+<rect width="800" height="360" fill="url(#sky${v})"/><rect y="360" width="800" height="200" fill="url(#sea${v})"/>
+<circle cx="620" cy="${v?150:120}" r="52" fill="#fff3b0"/><circle cx="620" cy="${v?150:120}" r="70" fill="#fff3b0" opacity=".25"/>
+${[80,240,430].map((x,i)=>`<g fill="#fff" opacity=".85"><ellipse cx="${x}" cy="${70+i*38}" rx="62" ry="20"/><ellipse cx="${x+42}" cy="${58+i*38}" rx="42" ry="17"/></g>`).join('')}
+<path d="M0 360 L150 250 L300 360 Z" fill="#5b4a7a"/><path d="M180 360 L330 275 L470 360 Z" fill="#6e5a8e"/>
+<rect x="96" y="196" width="34" height="120" fill="#f4f1de"/><path d="M96 230h34M96 268h34" stroke="#e63946" stroke-width="16"/>
+<path d="M88 196 L113 160 L138 196Z" fill="#e63946"/><rect x="104" y="176" width="18" height="20" fill="${v?'#333':'#ffe66d'}"/>
+<g stroke="#2b2d42" stroke-width="4" fill="none" stroke-linecap="round">
+<path d="M420 90 q14-14 28 0 q14-14 28 0"/><path d="M500 140 q12-12 24 0 q12-12 24 0"/>${v?'':'<path d="M350 150 q12-12 24 0 q12-12 24 0"/>'}</g>
+<g><path d="M250 452 L560 452 L505 512 L310 512Z" fill="#8d5a3b"/><rect x="398" y="330" width="10" height="124" fill="#6b4226"/>
+<path d="M408 336 L408 448 L${v?500:520} 448Z" fill="#fff8e7"/><path d="M398 350 L398 448 L320 448Z" fill="${v?'#ffd166':'#ef476f'}"/>
+<path d="M408 330 L470 312 L408 300Z" fill="#e63946"/>
+<circle cx="350" cy="482" r="13" fill="#ffd166"/><circle cx="420" cy="482" r="13" fill="#ffd166"/><circle cx="490" cy="482" r="13" fill="#ffd166"/>
+<rect x="455" y="412" width="58" height="40" rx="6" fill="#4361ee"/><rect x="468" y="392" width="32" height="22" fill="#f4f1de"/></g>
+<g fill="none" stroke="#bfe3ff" stroke-width="5" stroke-linecap="round" opacity=".8">
+<path d="M60 420 q30-16 60 0 t60 0"/><path d="M600 470 q30-16 60 0 t60 0"/><path d="M120 520 q30-16 60 0 t60 0"/>${v?'<path d="M620 400 q30-16 60 0 t60 0"/>':''}</g>
+${v?'':'<circle cx="700" cy="300" r="26" fill="#ff8fab"/><path d="M700 326 l-8 34 h16Z" fill="#8d5a3b"/>'}
+${v?'<circle cx="180" cy="470" r="20" fill="#e63946"/><path d="M160 470h40M180 450v40" stroke="#fff" stroke-width="7"/>':''}
+</svg>`,
+garden:v=>`<svg viewBox="0 0 800 560" xmlns="http://www.w3.org/2000/svg">
+<rect width="800" height="560" fill="#bfe8ff"/><circle cx="110" cy="90" r="46" fill="#ffe66d"/>
+<rect y="380" width="800" height="180" fill="#69b96b"/><ellipse cx="400" cy="580" rx="520" ry="130" fill="#57a75a"/>
+<rect x="300" y="210" width="220" height="180" fill="#fff3d6"/><path d="M280 215 L410 110 L540 215Z" fill="#c8553d"/>
+<rect x="385" y="300" width="52" height="90" rx="24" fill="${v?'#4361ee':'#8d5a3b'}"/><circle cx="426" cy="348" r="5" fill="#ffd166"/>
+<rect x="325" y="245" width="44" height="44" fill="#aee1ff" stroke="#8d5a3b" stroke-width="6"/><rect x="455" y="245" width="44" height="44" fill="#aee1ff" stroke="#8d5a3b" stroke-width="6"/>
+<path d="M325 267h44M347 245v44M455 267h44M477 245v44" stroke="#8d5a3b" stroke-width="4"/>
+<rect x="468" y="140" width="30" height="62" fill="#9c6644"/>${v?'':'<g fill="#fff" opacity=".9"><circle cx="486" cy="118" r="16"/><circle cx="508" cy="96" r="21"/><circle cx="536" cy="76" r="25"/></g>'}
+<g><rect x="120" y="300" width="26" height="110" fill="#7f4f24"/><circle cx="133" cy="250" r="78" fill="#2e933c"/><circle cx="80" cy="290" r="48" fill="#38b24a"/><circle cx="190" cy="292" r="50" fill="#38b24a"/>
+${[[100,230],[160,210],[140,285],[85,275]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="11" fill="#e63946"/>`).join('')}${v?'':'<circle cx="185" cy="245" r="11" fill="#e63946"/>'}</g>
+<g><rect x="640" y="320" width="22" height="92" fill="#7f4f24"/><circle cx="651" cy="272" r="62" fill="#f4a7c3"/><circle cx="606" cy="306" r="38" fill="#f7bcd2"/><circle cx="698" cy="306" r="38" fill="#f7bcd2"/></g>
+<path d="M385 560 L410 392 L438 392 L470 560Z" fill="#e8dcc0"/>
+<g>${[70,180,260,560,660,740].map((x,i)=>`<g><path d="M${x} 500 v-34" stroke="#2e7d32" stroke-width="5"/><circle cx="${x}" cy="458" r="14" fill="${['#ef476f','#ffd166','#9b5de5','#f15bb5','#00bbf9','#fee440'][i]}"/><circle cx="${x}" cy="458" r="6" fill="#fff"/></g>`).join('')}</g>
+<g><ellipse cx="585" cy="478" rx="34" ry="22" fill="#f4f1de"/><circle cx="620" cy="462" r="17" fill="#f4f1de"/><path d="M608 450 l6-16 10 13M626 450 l8-14 8 15" fill="#f4f1de"/>
+<circle cx="626" cy="460" r="3.5" fill="#222"/><path d="M552 470 q-26-22-8-44" stroke="#f4f1de" stroke-width="11" fill="none" stroke-linecap="round"/>
+${v?'<path d="M600 452 h34 l-6 18 h-22Z" fill="#e63946"/>':''}</g>
+<g fill="#6a4c93"><ellipse cx="240" cy="140" rx="17" ry="11" transform="rotate(-25 240 140)"/><ellipse cx="272" cy="140" rx="17" ry="11" transform="rotate(25 272 140)"/><rect x="252" y="128" width="7" height="26" rx="3" fill="#333"/></g>
+${v?'<g fill="#ff8c42"><ellipse cx="560" cy="120" rx="15" ry="10" transform="rotate(-25 560 120)"/><ellipse cx="589" cy="120" rx="15" ry="10" transform="rotate(25 589 120)"/></g>':''}
+</svg>`,
+night:v=>`<svg viewBox="0 0 800 560" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="n${v}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141433"/><stop offset="1" stop-color="#3b2a5e"/></linearGradient></defs>
+<rect width="800" height="560" fill="url(#n${v})"/>
+<circle cx="660" cy="105" r="48" fill="#f7ead1"/><circle cx="${v?682:640}" cy="92" r="42" fill="#23234d"/>
+${Array.from({length:60},(_,i)=>`<circle cx="${(i*137)%800}" cy="${(i*83)%300+15}" r="${i%3+1.4}" fill="#fff" opacity="${.45+(i%5)*.12}"/>`).join('')}
+<path d="M0 560 L0 420 Q200 350 400 415 T800 405 L800 560Z" fill="#241a3f"/>
+<g>${[[60,300,120,180,'#2e2450'],[200,250,110,230,'#382c5e'],[330,320,130,160,'#2e2450'],[490,270,105,210,'#43336b'],[620,330,140,150,'#2e2450']].map(b=>`<rect x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}" fill="${b[4]}"/>`).join('')}
+${Array.from({length:42},(_,i)=>{const bx=[70,210,345,500,635][i%5],by=275+((i*47)%170);return `<rect x="${bx+(i*29)%80}" y="${by}" width="16" height="20" fill="${(i+v)%4?'#ffd166':'#554a7a'}"/>`}).join('')}</g>
+<path d="M0 480 Q400 440 800 480 L800 560 L0 560Z" fill="#191129"/>
+<g stroke="#ffc95c" stroke-width="3"><path d="M40 150 Q400 240 760 140" fill="none"/></g>
+<g>${[90,190,290,390,490,590,690].map((x,i)=>{const y=168+Math.sin(i)*8-(i>3?(i-3)*14:0);const c=['#ff6b6b','#ffd166','#ff8fab','#7bf1a8','#ffd166','#ff6b6b','#ff8fab'][i];
+return (v&&i===3)?'':`<g><line x1="${x}" y1="${y-18}" x2="${x}" y2="${y}" stroke="#ffc95c"/><ellipse cx="${x}" cy="${y+18}" rx="21" ry="26" fill="${c}"/><ellipse cx="${x}" cy="${y+18}" rx="10" ry="24" fill="#fff3" /></g>`}).join('')}</g>
+<g><rect x="350" y="452" width="110" height="34" rx="8" fill="#8d5a3b"/><rect x="362" y="420" width="86" height="34" rx="8" fill="#c8553d"/>
+<path d="M362 420 L405 392 L448 420Z" fill="#ffd166"/><circle cx="405" cy="437" r="9" fill="#ffe66d"/></g>
+<g fill="#0f0a1e"><ellipse cx="180" cy="492" rx="30" ry="17"/><circle cx="208" cy="478" r="13"/><path d="M198 468 l4-14 9 11M214 468 l7-12 7 13"/><path d="M152 486 q-24-18-8-38" stroke="#0f0a1e" stroke-width="9" fill="none" stroke-linecap="round"/>
+<circle cx="212" cy="476" r="3" fill="${v?'#7bf1a8':'#ffd166'}"/></g>
+${v?'':'<g><circle cx="575" cy="470" r="24" fill="#e63946"/><path d="M551 470h48M575 446v48" stroke="#ffd166" stroke-width="5"/></g>'}
+${v?'<path d="M120 90 l8 20 20 2 -16 13 5 20 -17-12 -17 12 5-20 -16-13 20-2Z" fill="#ffe66d"/>':''}
+</svg>`};
+const LEVELS=[
+{name:"🌅 Harbor at Dusk",scene:S.harbor,diffs:[[77.5,21.4],[13.7,33.6],[46.3,25.9],[62.5,71.4],[41,71.4],[87.5,53.6],[22.5,83.9],[71,71.4]]},
+{name:"🌸 Garden Cottage",scene:S.garden,diffs:[[51.3,60.7],[63,18.9],[23.1,43.8],[76.5,81.8],[71.5,21.4],[78.3,82.1]]},
+{name:"🏮 Lantern Night",scene:S.night,diffs:[[82.5,18.8],[48.8,33.2],[26.5,85],[71.9,83.9],[15,17.9]]}];
+// harbor diffs: sun height, lighthouse lamp, missing bird, sail width, sail colour, balloon, lifebuoy, extra wave(approx)
+let lvl=0,found=new Set(),score=0,secs=0,timer=null,penalty=0;
+const $=id=>document.getElementById(id);
+function render(){
+ const L=LEVELS[lvl];found=new Set();secs=0;penalty=0;
+ for(const [id,v] of [['left',0],['right',1]]){const p=$(id);p.querySelectorAll('svg,.ring').forEach(e=>e.remove());p.insertAdjacentHTML('beforeend',L.scene(v));}
+ $('levels').innerHTML=LEVELS.map((l,i)=>`<button class="${i===lvl?'on':''}" onclick="go(${i})">${i+1}</button>`).join(' ');
+ $('msg').textContent=L.name+' — find '+L.diffs.length+' differences!';
+ clearInterval(timer);timer=setInterval(()=>{secs++;tick()},1000);tick();update();
+}
+function tick(){const t=secs+penalty;$('timer').textContent='⏱ '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
+function update(){const L=LEVELS[lvl];$('counter').textContent=`🔍 ${found.size} / ${L.diffs.length} found · ${L.diffs.length-found.size} remain`;$('score').textContent='★ '+score}
+function mark(i){const L=LEVELS[lvl],[x,y]=L.diffs[i];
+ for(const id of['left','right']){const r=document.createElement('div');r.className='ring';r.style.left=x+'%';r.style.top=y+'%';$(id).appendChild(r)}}
+function click(e){const p=e.currentTarget,r=p.getBoundingClientRect();
+ const x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100,L=LEVELS[lvl];
+ let best=-1,bd=1e9;L.diffs.forEach((d,i)=>{if(found.has(i))return;const dist=Math.hypot(d[0]-x,(d[1]-y)*1.4);if(dist<bd){bd=dist;best=i}});
+ if(best>=0&&bd<7){found.add(best);mark(best);score+=100;$('msg').textContent=['Nice eye! ✨','Got one! 🎉','Sharp! 👀','Yes! 🏮'][found.size%4];
+  if(found.size===L.diffs.length){clearInterval(timer);const bonus=Math.max(0,300-(secs+penalty)*2);score+=bonus;
+   $('msg').textContent=`🎊 Level complete in ${secs+penalty}s! Time bonus +${bonus}. ${lvl<2?'Press '+(lvl+2)+' for the next picture.':'You lit every lantern — champion! 🏆'}`}}
+ else{penalty+=5;score=Math.max(0,score-10);p.classList.remove('shake');void p.offsetWidth;p.classList.add('shake');$('msg').textContent='Not there… +5s ⏳'}
+ tick();update()}
+function go(i){lvl=i;render()}
+$('left').onclick=click;$('right').onclick=click;
+$('restart').onclick=render;
+$('hint').onclick=()=>{const L=LEVELS[lvl],left=L.diffs.map((d,i)=>i).filter(i=>!found.has(i));
+ if(!left.length)return;score=Math.max(0,score-30);const i=left[0];found.add(i);mark(i);$('msg').textContent='💡 Hint revealed one.';update();
+ if(found.size===L.diffs.length)$('msg').textContent='🎊 Complete (with a hint)!'};
+addEventListener('keydown',e=>{if(e.key==='h'||e.key==='H')$('hint').click();if(e.key==='r'||e.key==='R')render();
+ if(['1','2','3'].includes(e.key))go(+e.key-1)});
+render();
+// demo state for screenshots: ?demo=1 pre-marks some differences
+if(new URLSearchParams(location.search).has('demo')){[0,2,4].forEach(i=>{if(i<LEVELS[lvl].diffs.length){found.add(i);mark(i)}});score=300;update();
+ $('msg').textContent='Nice eye! ✨ '+ (LEVELS[lvl].diffs.length-found.size)+' still hiding…'}
+</script></body></html>
